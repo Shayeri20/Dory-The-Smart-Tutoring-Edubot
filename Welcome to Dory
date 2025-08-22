@@ -1,0 +1,70 @@
+import serial
+import time
+import pyttsx3
+import speech_recognition as sr
+
+# Initialize text-to-speech engine
+engine = pyttsx3.init()
+engine.setProperty('rate', 150)
+
+# Initialize speech recognizer
+recognizer = sr.Recognizer()
+
+# Connect to Arduino serial (replace 'COM3' with your port)
+arduino = serial.Serial('COM3', 9600, timeout=1)
+time.sleep(2)  # Wait for connection
+
+listening = False
+
+def speak(text):
+    engine.say(text)
+    engine.runAndWait()
+
+def listen_command():
+    with sr.Microphone() as source:
+        print("Listening for your question...")
+        audio = recognizer.listen(source, timeout=5)
+    try:
+        command = recognizer.recognize_google(audio)
+        print(f"You said: {command}")
+        return command.lower()
+    except sr.UnknownValueError:
+        print("Sorry, I did not catch that.")
+        return ""
+    except sr.RequestError:
+        print("Speech service error.")
+        return ""
+
+print("Dory – The Smart Tutoring Edubot is ready!")
+
+while True:
+    if arduino.in_waiting:
+        line = arduino.readline().decode().strip()
+        if line == "START":
+            listening = True
+            speak("Hello! I am listening. How can I help you today?")
+            print("Dory started listening.")
+        elif line == "STOP":
+            listening = False
+            speak("Okay, I will stop listening now.")
+            print("Dory stopped listening.")
+        elif line.startswith("DIST:") and listening:
+            distance = int(line.split(":")[1])
+            print(f"Obstacle detected at {distance} cm.")
+            # Optional: give extra warnings when obstacle is very close
+            if distance < 15:
+                speak("Warning! Obstacle very close.")
+            elif distance < 30:
+                speak("Obstacle detected nearby.")
+
+    if listening:
+        user_command = listen_command()
+        if user_command:
+            # Basic example: simple tutoring Q&A (expand with your own logic)
+            if "math" in user_command:
+                speak("Sure! What math topic would you like to learn?")
+            elif "exit" in user_command or "stop" in user_command:
+                speak("Stopping tutoring session. Goodbye!")
+                listening = False
+            else:
+                speak("I am still learning to help you better. Please try asking something else.")
