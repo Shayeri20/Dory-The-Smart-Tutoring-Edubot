@@ -1,0 +1,51 @@
+const int buttonPin = 2;
+const int ledPin = 13;
+const int trigPin = 9;
+const int echoPin = 10;
+const int vibrationPin = 3; // PWM pin controlling vibration motor
+
+bool isListening = false;
+unsigned long lastButtonPress = 0;
+const unsigned long debounceDelay = 300;
+
+void setup() {
+  pinMode(buttonPin, INPUT_PULLUP);
+  pinMode(ledPin, OUTPUT);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+  pinMode(vibrationPin, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  // Button press with debounce
+  if (digitalRead(buttonPin) == LOW) {
+    if (millis() - lastButtonPress > debounceDelay) {
+      isListening = !isListening;
+      digitalWrite(ledPin, isListening ? HIGH : LOW);
+      Serial.println(isListening ? "START" : "STOP");
+      lastButtonPress = millis();
+    }
+  }
+
+  // Ultrasonic distance measurement
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  long duration = pulseIn(echoPin, HIGH);
+  int distance = duration * 0.034 / 2; // in cm
+
+  // Provide vibration feedback if object is closer than 30 cm
+  if (distance > 0 && distance < 30) {
+    analogWrite(vibrationPin, 255); // max vibration
+    Serial.print("DIST:");
+    Serial.println(distance);
+  } else {
+    analogWrite(vibrationPin, 0); // turn off vibration
+  }
+
+  delay(50);
+}
